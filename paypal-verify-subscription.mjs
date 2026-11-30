@@ -24,7 +24,16 @@ export const handler = async (event) => {
     }
 
     // 2. Validate subscription ID
-    const payload = JSON.parse(event.body || '{}');
+    let payload;
+
+    try {
+      payload = JSON.parse(event.body || '{}');
+    } catch {
+      return json(400, {
+        error: 'Invalid request body.',
+      });
+    }
+
     const subscriptionId =
       typeof payload.subscription_id === 'string'
         ? payload.subscription_id.trim()
@@ -57,7 +66,6 @@ export const handler = async (event) => {
       return json(502, {
         error: 'Could not verify the PayPal subscription.',
         paypal_status_code: response.status,
-        paypal_error: subscription,
       });
     }
 
@@ -69,26 +77,39 @@ export const handler = async (event) => {
     }
 
     // 6. Confirm subscription belongs to signed-in user
-    const paypalCustomId = String(subscription.custom_id || '');
+    const paypalCustomId = String(
+      subscription.custom_id || ''
+    );
 
     if (paypalCustomId !== user.id) {
       return json(403, {
         error: 'This subscription does not belong to the signed-in account.',
-        custom_id_present: Boolean(paypalCustomId),
       });
     }
 
-    // 7. Match the configured PayPal plan
-    const plusPlan = required('PAYPAL_PLAN_PLUS').trim();
-    const proPlan = required('PAYPAL_PLAN_PRO').trim();
+    // 7. Load configured PayPal plans
+    // PREMIUM is the new unified membership.
+    // PLUS and PRO remain supported for legacy subscriptions.
 
-    const actualPlanId = String(subscription.plan_id || '').trim();
+    const premiumPlan = required('PAYPAL_PLAN_PREMIUM').trim();
+
+    const plusPlan =
+      process.env.PAYPAL_PLAN_PLUS?.trim() || '';
+
+    const proPlan =
+      process.env.PAYPAL_PLAN_PRO?.trim() || '';
+
+    const actualPlanId = String(
+      subscription.plan_id || ''
+    ).trim();
 
     let tier = null;
 
-    if (actualPlanId === plusPlan) {
+    if (actualPlanId === premiumPlan) {
+      tier = 'premium';
+    } else if (plusPlan && actualPlanId === plusPlan) {
       tier = 'plus';
-    } else if (actualPlanId === proPlan) {
+    } else if (proPlan && actualPlanId === proPlan) {
       tier = 'pro';
     }
 
@@ -162,8 +183,13 @@ export const handler = async (event) => {
     });
 
   } catch (error) {
+    console.error(
+      'PayPal subscription verification error:',
+      error.message
+    );
+
     return json(500, {
-      error: error.message || 'Subscription verification failed.',
+      error: 'Subscription verification failed.',
     });
   }
 };
