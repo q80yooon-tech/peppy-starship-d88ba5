@@ -10,7 +10,9 @@ import {
 
 export const handler = async (event) => {
   if (event.httpMethod !== 'POST') {
-    return json(405, { error: 'Method not allowed' });
+    return json(405, {
+      error: 'Method not allowed',
+    });
   }
 
   try {
@@ -23,7 +25,7 @@ export const handler = async (event) => {
       });
     }
 
-    // 2. Read requested plan
+    // 2. Parse request
     let payload;
 
     try {
@@ -34,25 +36,30 @@ export const handler = async (event) => {
       });
     }
 
-    const tier = String(payload.tier || '').toLowerCase();
+    // 3. New memberships use PREMIUM only.
+    // Legacy PLUS and PRO subscriptions remain untouched.
 
-    if (!['plus', 'pro'].includes(tier)) {
+    if (
+      payload.tier &&
+      String(payload.tier).toLowerCase() !== 'premium'
+    ) {
       return json(400, {
-        error: 'Please choose a valid membership plan.',
+        error: 'Only the PREMIUM membership is available for new subscriptions.',
+        available_tier: 'premium',
       });
     }
 
-    // 3. Select PayPal plan ID
-    const planId = required(
-      tier === 'plus' ? 'PAYPAL_PLAN_PLUS' : 'PAYPAL_PLAN_PRO'
-    ).trim();
+    const tier = 'premium';
+
+    // 4. Select the configured PREMIUM PayPal plan
+    const planId = required('PAYPAL_PLAN_PREMIUM').trim();
 
     const siteUrl = required('SITE_URL').replace(/\/+$/, '');
 
-    // 4. Get PayPal access token
+    // 5. Get PayPal access token
     const token = await paypalAccessToken();
 
-    // 5. Create subscription in PayPal
+    // 6. Create subscription in PayPal
     const response = await fetch(
       `${paypalBase()}/v1/billing/subscriptions`,
       {
@@ -66,16 +73,20 @@ export const handler = async (event) => {
         body: JSON.stringify({
           plan_id: planId,
           custom_id: user.id,
+
           application_context: {
             brand_name: 'Pink PDF Plus',
             locale: 'en-US',
             user_action: 'SUBSCRIBE_NOW',
+
             payment_method: {
               payer_selected: 'PAYPAL',
               payee_preferred: 'IMMEDIATE_PAYMENT_REQUIRED',
             },
+
             return_url:
               `${siteUrl}/account.html?subscription=success`,
+
             cancel_url:
               `${siteUrl}/account.html?subscription=cancelled`,
           },
@@ -86,14 +97,18 @@ export const handler = async (event) => {
     const paypalData = await response.json();
 
     if (!response.ok) {
+      console.error(
+        'PayPal subscription creation failed:',
+        response.status
+      );
+
       return json(502, {
         error: 'PayPal could not create the subscription.',
         paypal_status_code: response.status,
-        paypal_error: paypalData,
       });
     }
 
-    // 6. Validate PayPal response
+    // 7. Validate PayPal response
     const subscriptionId = paypalData.id;
 
     if (
@@ -117,35 +132,57 @@ export const handler = async (event) => {
       });
     }
 
-    // 7. Save pending subscription in Supabase Test
-    await supabaseAdmin('membership_subscriptions', {
-      method: 'POST',
-      headers: {
-        Prefer: 'return=minimal',
-      },
-      body: JSON.stringify({
-        user_id: user.id,
-        paypal_subscription_id: subscriptionId,
-        paypal_plan_id: planId,
-        tier,
-        status: 'pending',
-      }),
-    });
+    // 8. Save pending PREMIUM subscription in Supabase
+    const savedSubscription = await supabaseAdmin(
+      'membership_subscriptions',
+      {
+        method: 'POST',
+        headers: {
+          Prefer: 'return=representation',
+        },
+        body: JSON.stringify({
+          user_id: user.id,
+          paypal_subscription_id: subscriptionId,
+          paypal_plan_id: planId,
+          tier: 'premium',
+          status: 'pending',
+        }),
+      }
+    );
 
-    // 8. Send approval URL to account.js
+    if (
+      !Array.isArray(savedSubscription) ||
+      savedSubscription.length === 0
+    ) {
+      console.error(
+        'Subscription was created in PayPal but not confirmed in Supabase.'
+      );
+
+      return json(500, {
+        error: 'PayPal created the subscription, but saving it in the database failed. Please contact support before trying again.',
+        subscription_id: subscriptionId,
+        database_saved: false,
+      });
+    }
+
+    // 9. Return approval URL to account.js
     return json(200, {
       success: true,
-      tier,
+      tier: 'premium',
       subscription_id: subscriptionId,
       approval_url: approvalLink.href,
       status: 'pending',
+      database_saved: true,
     });
 
   } catch (error) {
+    console.error(
+      'PayPal subscription creation error:',
+      error.message
+    );
+
     return json(500, {
-      error:
-        error.message ||
-        'Could not create PayPal subscription.',
+      error: 'Could not create the PREMIUM subscription.',
     });
   }
 };
