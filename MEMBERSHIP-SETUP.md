@@ -30,3 +30,12 @@ This is a development scaffold only. It has not been deployed and does not activ
 - Do not use Live credentials until all Sandbox flows pass.
 - Do not place `SUPABASE_SECRET_KEY` or `PAYPAL_CLIENT_SECRET` in browser code.
 - This scaffold does not enforce paid-tool quotas; core file processing remains browser-side.
+
+
+## Unified PREMIUM plan (December 2026)
+
+- The current checkout creates only the PREMIUM subscription.
+- Set the Netlify environment variable `PAYPAL_PLAN_ID` to the PayPal plan ID for the $4.99/month plan.
+- `PAYPAL_PLAN_PLUS` and `PAYPAL_PLAN_PRO` are optional legacy values used only to verify subscriptions created before the plan change.
+- Run `supabase/membership-schema.sql` in the Supabase SQL Editor to allow the `premium` tier while preserving existing subscription rows.
+- Confirm `PAYPAL_MODE` matches the environment in which the PayPal plan was created (`sandbox` or `live`).

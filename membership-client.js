@@ -1,6 +1,8 @@
 (() => {
   const LIMITS = {
     free: { tier: "free", maxFileBytes: 10 * 1024 * 1024, maxFiles: 3 },
+    premium: { tier: "premium", maxFileBytes: 100 * 1024 * 1024, maxFiles: 50 },
+    // Legacy tiers remain readable for existing subscriptions.
     plus: { tier: "plus", maxFileBytes: 50 * 1024 * 1024, maxFiles: 10 },
     pro: { tier: "pro", maxFileBytes: 100 * 1024 * 1024, maxFiles: 50 }
   };

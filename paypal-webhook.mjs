@@ -38,16 +38,8 @@ export const handler = async (event) => {
   }
 
   try {
-    // 1. Parse incoming PayPal event
-    let body;
-
-    try {
-      body = JSON.parse(event.body || '{}');
-    } catch {
-      return json(400, {
-        error: 'Invalid webhook JSON.',
-      });
-    }
+    // 1. Read and validate the incoming PayPal event
+    const body = JSON.parse(event.body || '{}');
 
     const eventId = body.id;
     const eventType = body.event_type;
@@ -97,7 +89,6 @@ export const handler = async (event) => {
         headers: {
           authorization: `Bearer ${token}`,
           'content-type': 'application/json',
-          accept: 'application/json',
         },
         body: JSON.stringify(verificationPayload),
       }
@@ -114,7 +105,7 @@ export const handler = async (event) => {
       });
     }
 
-    // 3. Map PayPal subscription events to database statuses
+    // 3. Map supported PayPal subscription events
     const statusMap = {
       'BILLING.SUBSCRIPTION.ACTIVATED': 'active',
       'BILLING.SUBSCRIPTION.RE-ACTIVATED': 'active',
@@ -127,22 +118,10 @@ export const handler = async (event) => {
 
     const nextStatus = statusMap[eventType] || null;
     const resource = body.resource || {};
-
     const subscriptionId = getSubscriptionId(resource);
 
-    // 4. Require subscription ID for supported status events
-    if (nextStatus && !subscriptionId) {
-      return json(400, {
-        error: 'Could not identify the subscription for this event.',
-        event_type: eventType,
-      });
-    }
-
-    // 5. Update subscription status
-    // IMPORTANT:
-    // Never modify the tier here.
-    // Existing PREMIUM, PLUS and PRO memberships are preserved.
-
+    // 4. Update the matching subscription before recording the event.
+    // This allows PayPal retries if the database update fails.
     if (nextStatus && subscriptionId) {
       const updated = await supabaseAdmin(
         `membership_subscriptions?paypal_subscription_id=eq.${encodeURIComponent(subscriptionId)}`,
@@ -159,8 +138,6 @@ export const handler = async (event) => {
       );
 
       if (!Array.isArray(updated) || updated.length === 0) {
-        // Return an error so PayPal can retry.
-        // Do not record an unprocessed event.
         return json(500, {
           error: 'No matching subscription was found in Supabase.',
           event_type: eventType,
@@ -169,9 +146,8 @@ export const handler = async (event) => {
       }
     }
 
-    // 6. Record the processed PayPal event
-    // Unique paypal_event_id prevents duplicate event records.
-
+    // 5. Record the event after successful processing.
+    // Duplicate deliveries are safe because status updates are idempotent.
     try {
       await supabaseAdmin('paypal_webhook_events', {
         method: 'POST',
@@ -183,19 +159,13 @@ export const handler = async (event) => {
           event_type: eventType,
         }),
       });
-
     } catch (error) {
-      const errorMessage = String(
-        error.message || error
-      ).toLowerCase();
+      const errorMessage = String(error.message || error);
 
-      const isDuplicate =
+      if (
         errorMessage.includes('409') ||
-        errorMessage.includes('23505') ||
-        errorMessage.includes('duplicate key') ||
-        errorMessage.includes('unique constraint');
-
-      if (isDuplicate) {
+        errorMessage.toLowerCase().includes('duplicate key')
+      ) {
         return json(200, {
           received: true,
           duplicate: true,
@@ -205,7 +175,7 @@ export const handler = async (event) => {
       throw error;
     }
 
-    // 7. Acknowledge successful processing
+    // 6. Acknowledge successful processing
     return json(200, {
       received: true,
       processed: true,
@@ -215,13 +185,8 @@ export const handler = async (event) => {
     });
 
   } catch (error) {
-    console.error(
-      'PayPal webhook processing error:',
-      error.message
-    );
-
     return json(500, {
-      error: 'Webhook processing failed.',
+      error: error.message || 'Webhook processing failed.',
     });
   }
 };

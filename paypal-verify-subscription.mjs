@@ -24,16 +24,7 @@ export const handler = async (event) => {
     }
 
     // 2. Validate subscription ID
-    let payload;
-
-    try {
-      payload = JSON.parse(event.body || '{}');
-    } catch {
-      return json(400, {
-        error: 'Invalid request body.',
-      });
-    }
-
+    const payload = JSON.parse(event.body || '{}');
     const subscriptionId =
       typeof payload.subscription_id === 'string'
         ? payload.subscription_id.trim()
@@ -66,6 +57,7 @@ export const handler = async (event) => {
       return json(502, {
         error: 'Could not verify the PayPal subscription.',
         paypal_status_code: response.status,
+        paypal_error: subscription,
       });
     }
 
@@ -77,31 +69,21 @@ export const handler = async (event) => {
     }
 
     // 6. Confirm subscription belongs to signed-in user
-    const paypalCustomId = String(
-      subscription.custom_id || ''
-    );
+    const paypalCustomId = String(subscription.custom_id || '');
 
     if (paypalCustomId !== user.id) {
       return json(403, {
         error: 'This subscription does not belong to the signed-in account.',
+        custom_id_present: Boolean(paypalCustomId),
       });
     }
 
-    // 7. Load configured PayPal plans
-    // PREMIUM is the new unified membership.
-    // PLUS and PRO remain supported for legacy subscriptions.
-
-    const premiumPlan = required('PAYPAL_PLAN_PREMIUM').trim();
-
-    const plusPlan =
-      process.env.PAYPAL_PLAN_PLUS?.trim() || '';
-
-    const proPlan =
-      process.env.PAYPAL_PLAN_PRO?.trim() || '';
-
-    const actualPlanId = String(
-      subscription.plan_id || ''
-    ).trim();
+    // 7. Match the configured PREMIUM plan. Keep optional legacy IDs
+    // so subscriptions created before this change remain verifiable.
+    const actualPlanId = String(subscription.plan_id || '').trim();
+    const premiumPlan = required('PAYPAL_PLAN_ID').trim();
+    const plusPlan = String(process.env.PAYPAL_PLAN_PLUS || '').trim();
+    const proPlan = String(process.env.PAYPAL_PLAN_PRO || '').trim();
 
     let tier = null;
 
@@ -183,13 +165,8 @@ export const handler = async (event) => {
     });
 
   } catch (error) {
-    console.error(
-      'PayPal subscription verification error:',
-      error.message
-    );
-
     return json(500, {
-      error: 'Subscription verification failed.',
+      error: error.message || 'Subscription verification failed.',
     });
   }
 };

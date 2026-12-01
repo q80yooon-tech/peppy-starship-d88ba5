@@ -25,7 +25,7 @@
     #membershipStatus.active{background:#eaf7f0;border-color:#b8e2ca;color:#176b45;font-size:1.04rem;font-weight:900}
     #membershipStatus.free{background:#f3f6fb;border-color:#dce5ef;color:#33445d}
     #membershipStatus.inactive{background:#fff7e9;border-color:#f2dfb8;color:#875b12}
-    .plans{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+    .plans{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0}
     .plans[hidden]{display:none!important}.plan-card{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}.plan-card h3{margin:0 0 8px;font-size:1.05rem}.price{font-size:1.15rem;font-weight:800;margin:8px 0;color:var(--navy)}.price span{display:block;font-size:.76rem;font-weight:500;color:var(--muted);margin-top:3px}.plan-button{margin-top:8px;padding:12px 10px}.plan-button:disabled{opacity:.6;cursor:wait}
     .free-plan-link{display:block;width:100%;text-align:center;text-decoration:none;border:2px solid var(--navy);border-radius:999px;background:#fff;color:var(--navy);padding:13px 18px;font-weight:800;margin:14px 0;transition:background .2s,color .2s}
     .free-plan-link:hover{background:var(--navy);color:#fff}
@@ -33,7 +33,7 @@
     @media(max-width:520px){main{margin:26px auto}.card{padding:23px 19px}header{padding:0 16px}.plans{grid-template-columns:1fr}}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="/account.js"></script>
+  <script defer src="/account.js?v=20261201-premium"></script>
   <link rel="stylesheet" href="/brand-overrides.css">
 </head>
 <body>
@@ -41,7 +41,7 @@
   <main>
     <section class="card">
       <h1>Your Pink PDF Plus account</h1>
-      <p class="intro">Create an account or sign in to manage your PLUS or PRO membership. The free PDF and image tools remain available without registration.</p>
+      <p class="intro">Create an account or sign in to manage your PREMIUM membership. The free PDF and image tools remain available without a paid membership.</p>
       <div id="authForms" class="auth-forms">
         <div class="tabs" role="tablist" aria-label="Account access">
           <button type="button" id="tabSignin" class="active">Sign in</button>
@@ -69,14 +69,9 @@
           <p id="membershipStatus" class="small">Checking your membership…</p>
           <div id="planChoices" class="plans">
             <article class="plan-card">
-              <h3>PLUS</h3><p class="price">$2.50 <span>/ month for first 3 months</span></p>
-              <p class="small">Then $5/month. Cancel according to PayPal subscription terms.</p>
-              <button class="primary plan-button" data-tier="plus" type="button">Choose PLUS</button>
-            </article>
-            <article class="plan-card">
-              <h3>PRO</h3><p class="price">$5.00 <span>/ month for first 3 months</span></p>
-              <p class="small">Then $10/month. Cancel according to PayPal subscription terms.</p>
-              <button class="primary plan-button" data-tier="pro" type="button">Choose PRO</button>
+              <h3>PREMIUM</h3><p class="price">$4.99 <span>/ month</span></p>
+              <p class="small">One simple plan with expanded file size and batch limits. Cancel anytime through PayPal.</p>
+              <button class="primary plan-button" data-tier="premium" type="button">Choose PREMIUM</button>
             </article>
           </div>
           <a id="freePlanLink" class="free-plan-link" href="/" aria-label="Continue using the free tools">Continue with Free Plan</a>
