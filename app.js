@@ -677,7 +677,7 @@ function initTool(root) {
   }
 
   let currentPlan = { tier: "free", maxFileBytes: 10 * 1024 * 1024, maxFiles: 3 };
-  const planLabels = { free: "FREE", plus: "PLUS", pro: "PRO" };
+  const planLabels = { free: "FREE", premium: "PREMIUM", plus: "PLUS", pro: "PRO" };
   const limitNotice = document.createElement("div");
   limitNotice.className = "membership-limit-notice";
   limitNotice.style.cssText = "margin:0 0 14px;padding:12px 14px;border:1px solid #f3d7e2;border-radius:12px;background:#fff8fb;color:#513444;font-size:.88rem;line-height:1.5";
