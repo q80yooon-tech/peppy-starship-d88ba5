@@ -34,18 +34,14 @@ export const handler = async (event) => {
       });
     }
 
-    const tier = String(payload.tier || '').toLowerCase();
+    // The site now offers one paid plan. Do not trust a client-supplied tier.
+    const tier = 'premium';
 
-    if (!['plus', 'pro'].includes(tier)) {
-      return json(400, {
-        error: 'Please choose a valid membership plan.',
-      });
+    // 3. Select the single configured PayPal plan ID
+    const planId = required('PAYPAL_PLAN_ID').trim();
+    if (!/^P-[A-Z0-9]+$/i.test(planId)) {
+      throw new Error('PAYPAL_PLAN_ID is not a valid PayPal plan ID.');
     }
-
-    // 3. Select PayPal plan ID
-    const planId = required(
-      tier === 'plus' ? 'PAYPAL_PLAN_PLUS' : 'PAYPAL_PLAN_PRO'
-    ).trim();
 
     const siteUrl = required('SITE_URL').replace(/\/+$/, '');
 
@@ -117,7 +113,7 @@ export const handler = async (event) => {
       });
     }
 
-    // 7. Save pending subscription in Supabase Test
+    // 7. Save pending subscription in Supabase
     await supabaseAdmin('membership_subscriptions', {
       method: 'POST',
       headers: {
