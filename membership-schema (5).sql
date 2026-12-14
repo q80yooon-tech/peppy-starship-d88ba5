@@ -6,7 +6,7 @@ create table if not exists public.membership_subscriptions (
   user_id uuid not null references auth.users(id) on delete cascade,
   paypal_subscription_id text unique,
   paypal_plan_id text not null,
-  tier text not null check (tier in ('plus','pro')),
+  tier text not null,
   status text not null default 'pending'
     check (status in ('pending','active','suspended','cancelled','expired','past_due')),
   payer_email text,
@@ -16,6 +16,14 @@ create table if not exists public.membership_subscriptions (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Allow the unified PREMIUM plan while preserving historical PLUS/PRO rows.
+alter table public.membership_subscriptions
+  drop constraint if exists membership_subscriptions_tier_check;
+
+alter table public.membership_subscriptions
+  add constraint membership_subscriptions_tier_check
+  check (tier in ('plus', 'pro', 'premium'));
 
 create index if not exists membership_subscriptions_user_id_idx
   on public.membership_subscriptions(user_id);

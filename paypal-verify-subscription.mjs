@@ -78,20 +78,17 @@ export const handler = async (event) => {
       });
     }
 
-    // 7. Match the configured PREMIUM plan. Keep optional legacy IDs
-    // so subscriptions created before this change remain verifiable.
+    // 7. Match the configured PayPal plan
+    const plusPlan = required('PAYPAL_PLAN_PLUS').trim();
+    const proPlan = required('PAYPAL_PLAN_PRO').trim();
+
     const actualPlanId = String(subscription.plan_id || '').trim();
-    const premiumPlan = required('PAYPAL_PLAN_ID').trim();
-    const plusPlan = String(process.env.PAYPAL_PLAN_PLUS || '').trim();
-    const proPlan = String(process.env.PAYPAL_PLAN_PRO || '').trim();
 
     let tier = null;
 
-    if (actualPlanId === premiumPlan) {
-      tier = 'premium';
-    } else if (plusPlan && actualPlanId === plusPlan) {
+    if (actualPlanId === plusPlan) {
       tier = 'plus';
-    } else if (proPlan && actualPlanId === proPlan) {
+    } else if (actualPlanId === proPlan) {
       tier = 'pro';
     }
 

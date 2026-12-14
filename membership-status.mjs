@@ -22,7 +22,7 @@ export const handler = async (event) => {
     const records = Array.isArray(rows) ? rows : [];
     const active = records.find((row) =>
       String(row.status || '').toLowerCase() === 'active' &&
-      ['premium', 'plus', 'pro'].includes(String(row.tier || '').toLowerCase())
+      ['plus', 'pro'].includes(String(row.tier || '').toLowerCase())
     );
     const selected = active || records[0] || null;
 
@@ -30,7 +30,7 @@ export const handler = async (event) => {
 
     const status = String(selected.status || 'pending').toLowerCase();
     const tier = String(selected.tier || '').toLowerCase();
-    const isActive = status === 'active' && ['premium', 'plus', 'pro'].includes(tier);
+    const isActive = status === 'active' && ['plus', 'pro'].includes(tier);
     return json(200, {
       tier: isActive ? tier : 'free',
       status,

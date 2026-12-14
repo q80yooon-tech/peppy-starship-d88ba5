@@ -32,53 +32,21 @@
     .paypal-brand{color:#003087;font-weight:800}
     @media(max-width:520px){main{margin:26px auto}.card{padding:23px 19px}header{padding:0 16px}.plans{grid-template-columns:1fr}}
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="/account.js?v=20261201-premium"></script>
+  <script defer src="/account.js?v=20261214-direct"></script>
   <link rel="stylesheet" href="/brand-overrides.css">
 </head>
 <body>
   <header><a class="brand" href="/">Pink PDF <span>Plus</span></a><a class="back" href="/">← Back to tools</a></header>
   <main>
     <section class="card">
-      <h1>Your Pink PDF Plus account</h1>
-      <p class="intro">Create an account or sign in to manage your PREMIUM membership. The free PDF and image tools remain available without a paid membership.</p>
-      <div id="authForms" class="auth-forms">
-        <div class="tabs" role="tablist" aria-label="Account access">
-          <button type="button" id="tabSignin" class="active">Sign in</button>
-          <button type="button" id="tabSignup">Create account</button>
-        </div>
-        <form id="authForm">
-          <label for="email">Email address</label>
-          <input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
-          <label for="password">Password</label>
-          <input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters">
-          <button id="submitBtn" class="primary" type="submit">Sign in</button>
-        </form>
-        <form id="recoveryForm" hidden>
-          <label for="newPassword">New password</label>
-          <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
-          <button class="primary" type="submit">Update password</button>
-        </form>
-        <button id="forgotBtn" class="secondary" type="button">Forgot password?</button>
-        <p class="small">By creating an account, you agree to use this service responsibly. We will send a confirmation email before activating your account.</p>
-      </div>
-      <div id="accountState" class="account-state">
-        <p>You are signed in as:</p><p id="userEmail" class="user-email"></p>
-        <section id="membershipPanel" class="membership-panel" aria-live="polite">
-          <h2>Your membership</h2>
-          <p id="membershipStatus" class="small">Checking your membership…</p>
-          <div id="planChoices" class="plans">
-            <article class="plan-card">
-              <h3>PREMIUM</h3><p class="price">$4.99 <span>/ month</span></p>
-              <p class="small">One simple plan with expanded file size and batch limits. Cancel anytime through PayPal.</p>
-              <button class="primary plan-button" data-tier="premium" type="button">Choose PREMIUM</button>
-            </article>
-          </div>
-          <a id="freePlanLink" class="free-plan-link" href="/" aria-label="Continue using the free tools">Continue with Free Plan</a>
-          <p class="small">Payments are processed by <span class="paypal-brand">PayPal</span>. You will review and approve the subscription on <span class="paypal-brand">PayPal</span> before any charge. Free tools remain available without a paid membership.</p>
-        </section>
-        <button id="signoutBtn" class="primary" type="button">Sign out</button>
-      </div>
+      <img src="/assets/pinkpdf-logo.png" alt="Pink PDF Plus" width="144" height="144" style="display:block;margin:0 auto 18px;border-radius:50%">
+      <h1>Pink PDF Plus membership</h1>
+      <p class="intro">Try the free tools with limited file sizes and batches, or subscribe directly through PayPal.</p>
+      <p id="membershipStatus" role="status">Checking membership…</p>
+      <article class="plan-card"><h3>PREMIUM</h3><p class="price">$10.00 <span>/ month</span></p><p class="small">Up to 100 MB per file and 50 files per operation, subject to device and tool limits. Renews monthly. Cancel through PayPal.</p><button id="subscribe" class="primary plan-button" type="button" disabled>Subscribe with PayPal</button></article>
+      <a class="free-plan-link" href="/">Continue with Free Plan</a>
+      <p class="small">Free: up to 10 MB per file and 3 files per operation. Premium access is linked to this browser; keep its cookies. Manage billing in your PayPal account.</p>
+      <a href="https://www.paypal.com/myaccount/autopay/">Manage PayPal subscription</a>
       <div id="message" class="message" role="status" aria-live="polite"></div>
     </section>
   </main>
