@@ -1,6 +1,21 @@
 [build]
-  publish = "."
+  publish = "site"
   functions = "netlify/functions"
+
+[build.processing.html]
+  pretty_urls = false
 
 [functions]
   node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/index.html"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/ar/index.html"
+  to = "/ar/"
+  status = 301
+  force = true
