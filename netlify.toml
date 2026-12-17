@@ -1,11 +1,14 @@
+# Upload ONLY this file + build_pinkpdfplus.py in the GitHub repository root.
 [build]
-  publish = "site"
-  functions = "netlify/functions"
+  base = "."
+  command = "python3 build_pinkpdfplus.py"
+  publish = "pinkpdfplus-release-v2"
 
 [build.processing.html]
   pretty_urls = false
 
 [functions]
+  directory = "netlify/functions"
   node_bundler = "esbuild"
 
 [[redirects]]
